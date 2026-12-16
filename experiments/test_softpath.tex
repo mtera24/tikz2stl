@@ -13,7 +13,10 @@
     \def\pgfsyssoftpath@linetotoken##1##2{%
       \typeout{GEOM2D: L,##1,##2}%
     }%
-    \exportpath
+\def\pgfsyssoftpath@closepathtoken##1##2{%
+  \typeout{GEOM2D: Z,##1,##2}%
+}%
+\exportpath
   \endgroup
   \originalpgfusepath{#1}%
 }
@@ -27,5 +30,7 @@
 
   \draw (A) -- (B);
   \draw (0,0,0) -- (1,0,0);
+  \draw (0,0) -- (1,0) -- (1,1) -- (0,1);
+  \draw (0,0) -- (1,0) -- (1,1) -- cycle;
 \end{tikzpicture}
 \end{document}

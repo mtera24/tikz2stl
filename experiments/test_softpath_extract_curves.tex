@@ -1,0 +1,67 @@
+\documentclass[tikz,border=5mm]{standalone}
+
+\makeatletter
+
+\let\originalpgfusepath\pgfusepath
+
+\def\pgfusepath#1{%
+  \pgfsyssoftpath@getcurrentpath{\exportpath}%
+  \begingroup
+    \def\pgfsyssoftpath@movetotoken##1##2{%
+      \typeout{GEOM2D: M,##1,##2}%
+    }%
+    \def\pgfsyssoftpath@linetotoken##1##2{%
+      \typeout{GEOM2D: L,##1,##2}%
+    }%
+\def\pgfsyssoftpath@closepathtoken##1##2{%
+  \typeout{GEOM2D: Z,##1,##2}%
+}%
+% 三次ベジェ曲線の制御点と終点を出力する
+\def\pgfsyssoftpath@curvetosupportatoken##1##2##3##4##5##6##7##8{%
+  \typeout{GEOM2D: C,##1,##2,##4,##5,##7,##8}%
+}%
+% soft pathを展開して座標を取得する
+\exportpath
+  \endgroup
+  \originalpgfusepath{#1}%
+}
+
+\makeatother
+
+\begin{document}
+\begin{tikzpicture}
+  \coordinate (A) at (1,2,3);
+  \coordinate (B) at (4,5,6);
+
+  \draw (A) -- (B);
+  \draw (0,0,0) -- (1,0,0);
+  \draw (0,0) -- (1,0) -- (1,1) -- (0,1);
+  \draw (0,0) -- (1,0) -- (1,1) -- cycle;
+
+  % 三次ベジェ曲線の内部表現を確認する
+  \draw (0,0)
+    .. controls (1,2) and (3,2) ..
+    (4,0);
+
+  % 円の内部表現を確認する
+  \draw (0,0) circle[radius=1cm];
+
+  % 楕円の座標抽出を検証する
+  \draw (0,0) ellipse[x radius=2cm,y radius=1cm];
+
+  % 平行移動した円の座標抽出を検証する
+  \begin{scope}[shift={(2,3)}]
+    \draw (0,0) circle[radius=1cm];
+  \end{scope}
+
+  % 90度回転した楕円の座標抽出を検証する
+  \begin{scope}[rotate=90]
+    \draw (0,0) ellipse[x radius=2cm,y radius=1cm];
+  \end{scope}
+
+  % 異方性拡大縮小の座標抽出を検証する
+  \begin{scope}[xscale=2,yscale=0.5]
+    \draw (0,0) circle[radius=1cm];
+  \end{scope}
+\end{tikzpicture}
+\end{document}

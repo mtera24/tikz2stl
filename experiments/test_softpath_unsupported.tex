@@ -1,0 +1,84 @@
+\documentclass[tikz,border=5mm]{standalone}
+
+\makeatletter
+
+% soft pathのトークンを順番に読み取る
+\def\export@scan#1#2#3{%
+  \ifx#1\pgf@stop%
+    \let\export@next=\relax%
+  \else%
+    \typeout{TOKEN: \string#1, #2, #3}%
+    \ifx#1\pgfsyssoftpath@rectcornertoken%
+      \typeout{GEOM2D WARNING: Unsupported rectcorner}%
+    \fi%
+    \ifx#1\pgfsyssoftpath@rectsizetoken%
+      \typeout{GEOM2D WARNING: Unsupported rectsize}%
+    \fi%
+    \ifx#1\pgfsyssoftpath@specialroundtoken%
+      \typeout{GEOM2D WARNING: Unsupported specialround}%
+    \fi%
+    \let\export@next=\export@scan%
+  \fi%
+  \export@next%
+}
+% PGF本来の描画処理を保存する
+\let\originalpgfusepath\pgfusepath
+
+% 描画前にsoft pathを解析する
+\def\pgfusepath#1{%
+  \pgfsyssoftpath@getcurrentpath{\exportpath}%
+  \begingroup
+    \expandafter\export@scan\exportpath\pgf@stop{0pt}{0pt}%
+  \endgroup
+  \originalpgfusepath{#1}%
+}
+
+\makeatother
+
+\begin{document}
+\begin{tikzpicture}
+  \coordinate (A) at (1,2,3);
+  \coordinate (B) at (4,5,6);
+
+  \draw (A) -- (B);
+  \draw (0,0,0) -- (1,0,0);
+  \draw (0,0) -- (1,0) -- (1,1) -- (0,1);
+  \draw (0,0) -- (1,0) -- (1,1) -- cycle;
+
+  % 三次ベジェ曲線の内部表現を確認する
+  \draw (0,0)
+    .. controls (1,2) and (3,2) ..
+    (4,0);
+
+  % 円の内部表現を確認する
+  \draw (0,0) circle[radius=1cm];
+
+  % 楕円の座標抽出を検証する
+  \draw (0,0) ellipse[x radius=2cm,y radius=1cm];
+
+  % 平行移動した円の座標抽出を検証する
+  \begin{scope}[shift={(2,3)}]
+    \draw (0,0) circle[radius=1cm];
+  \end{scope}
+
+  % 90度回転した楕円の座標抽出を検証する
+  \begin{scope}[rotate=90]
+    \draw (0,0) ellipse[x radius=2cm,y radius=1cm];
+  \end{scope}
+
+  % 異方性拡大縮小の座標抽出を検証する
+  \begin{scope}[xscale=2,yscale=0.5]
+    \draw (0,0) circle[radius=1cm];
+  \end{scope}
+% PGFの長方形トークンの走査実験
+\pgfpathrectangle
+  {\pgfpoint{0cm}{0cm}}
+  {\pgfpoint{2cm}{1cm}}
+\pgfusepath{stroke}
+% 未対応トークン検出後の走査継続試験
+\draw (2,0) -- (3,1);
+% 角の丸め処理に関するトークン走査試験
+\draw[rounded corners=3mm]
+  (0,0) -- (2,0) -- (2,2);
+\end{tikzpicture}
+\end{document}

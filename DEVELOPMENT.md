@@ -437,6 +437,69 @@ a93a015f0f7f1079f10dafff2bdd95c1ec8e848e269fae7e48224b522a0cf016
 | 平行移動 | 円を(2,3)cm移動 | 13 | 合格 |
 | 回転 | 楕円を90度回転 | 17 | 合格 |
 | 拡
+
+
+### 2026-12-25：丸め処理後のsoft path取得方式の調査
+
+#### 調査目的
+
+丸め処理前のsoft pathに含まれるspecialroundトークンについて、PGF自身の丸め処理を利用した取得方式を検討する。
+
+#### 調査結果
+
+`pgfcorepathusage.code.tex` の109～111行に、以下の処理が存在することを確認した。
+
+```latex
+\pgfsyssoftpath@getcurrentpath\pgf@last@processed@path
+\pgfprocessround{\pgf@last@processed@path}{\pgf@last@processed@path}
+\pgfsyssoftpath@setcurrentpath\pgf@last@processed@path
+```
+
+現在の取得方式は、この丸め処理より前のsoft pathを取得している。
+
+`pgfcorepathprocessing.code.tex` の249～278行を調査し、`\pgfprocessround` の以下の仕様を確認した。
+
+- 第1引数：入力パスを格納するマクロ。
+- 第2引数：出力パスを格納するマクロ。
+- specialroundが存在しない場合は、入力パスをそのまま出力先に代入する。
+- specialroundが存在する場合は、丸め処理を実行する。
+
+#### 取得方式の候補
+
+以下の3方式を比較した。
+
+1. `\pgfprocessround` の処理直後に取得する。
+2. `\pgfsyssoftpath@setcurrentpath` の呼び出し時に取得する。
+3. `\pgfsyssoftpath@invokecurrentpath` の呼び出し時に取得する。
+
+第1案を優先調査候補とする。ただし、採用は未確定である。
+
+`\pgfprocessround` は通常描画以外にも、交点計算、アニメーション、装飾、ノード形状処理などで使用されている。
+
+したがって、無条件に取得すると、補助的なパスや重複したパスを取得する可能性がある。取得対象の限定方法を検討する必要がある。
+
+#### 学習上の課題
+
+設計・実装の妥当性を自力で判断するため、以下の知識を補強する必要がある。
+
+- `\pgfusepath` の処理全体。
+- soft pathの生成・保存・取得。
+- TeXマクロの保存・再定義・フック。
+- マクロを引数として渡す仕組み。
+- `\expandafter` による展開制御。
+- グループと変数の有効範囲。
+
+詳細な学習は専用学習TASKに分離する。
+
+#### 今後の方針
+
+- 理解・再現性・保守性を優先する。
+- 学習後に取得方式の設計を再開する。
+- 取得対象の限定方法を検討する。
+- 丸め処理後のトークン列を実験によって確認する。
+- 既存のPDF描画結果との同一性を検証する。
+
+本日は調査・設計候補の整理までとし、実験コードの追加・変更は行わない。
 ## 6. 対応状況
 
 - [x] 単純な線分

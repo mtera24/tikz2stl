@@ -63,5 +63,34 @@ class TestSampleLine(unittest.TestCase):
         with self.assertRaises(ValueError):
             sample_line((0, 0), (1.5e308, 1.5e308), 1)
 
+    def test_point_limit(self):
+        # 上限ちょうどの点数は許容する。
+        self.assertEqual(
+            len(sample_line((0, 0), (9, 0), 3, max_points=4)),
+            4,
+        )
+
+        # 上限を超える場合は拒否する。
+        with self.assertRaises(ValueError):
+            sample_line((0, 0), (9, 0), 3, max_points=3)
+
+    def test_ratio_overflow(self):
+        # 有限値同士の除算によるオーバーフローを検出する。
+        with self.assertRaises(ValueError):
+            sample_line((0, 0), (1e308, 0), 1e-308)
+
+    def test_ratio_underflow(self):
+        # アンダーフロー時も始点と終点を保持する。
+        self.assertEqual(
+            sample_line((0, 0), (1e-308, 0), 1e308),
+            [(0, 0), (1e-308, 0)],
+        )
+
+    def test_invalid_max_points(self):
+        # 不正な上限値を拒否する。
+        for limit in (0, -1, 1.5, True):
+            with self.subTest(limit=limit):
+                with self.assertRaises(ValueError):
+                    sample_line((0, 0), (1, 0), 1, limit)
 if __name__ == "__main__":
     unittest.main()

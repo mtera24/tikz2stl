@@ -1,7 +1,6 @@
 import unittest
 
-from dot_sampling import sample_line
-
+from dot_sampling import sample_line, sample_polyline
 
 class TestSampleLine(unittest.TestCase):
 
@@ -92,5 +91,74 @@ class TestSampleLine(unittest.TestCase):
             with self.subTest(limit=limit):
                 with self.assertRaises(ValueError):
                     sample_line((0, 0), (1, 0), 1, limit)
+
+    def test_max_points_one(self):
+        # 長さ0の線分は1点だけなので、上限1で生成できる。
+        self.assertEqual(
+            sample_line((1, 2), (1, 2), 3, max_points=1),
+            [(1, 2)],
+        )
+
+        # 長さが0より大きい線分は2点必要なので拒否する。
+        with self.assertRaises(ValueError):
+            sample_line((0, 0), (1, 0), 3, max_points=1)
+
+    def test_default_max_points_boundary(self):
+        # デフォルト上限と同じ100,000点なら生成できる。
+        points = sample_line((0, 0), (99_999, 0), 1)
+        self.assertEqual(len(points), 100_000)
+
+        # 100,001点必要な場合は生成前に拒否する。
+        with self.assertRaises(ValueError):
+            sample_line((0, 0), (100_000, 0), 1)
+
+class TestSamplePolyline(unittest.TestCase):
+
+    def test_empty_vertices(self):
+        # 空の頂点リストは拒否する。
+        with self.assertRaises(ValueError):
+            sample_polyline([], 1)
+
+    def test_single_vertex(self):
+        # 1頂点の場合は、その点だけを返す。
+        self.assertEqual(
+            sample_polyline([(2, 3)], 1),
+            [(2, 3)],
+        )
+
+    def test_two_vertices(self):
+        # 2頂点の場合は、直線生成と同じ結果になる。
+        self.assertEqual(
+            sample_polyline([(0, 0), (9, 0)], 3),
+            sample_line((0, 0), (9, 0), 3),
+        )
+
+    def test_shared_vertex_not_duplicated(self):
+        # 隣接する線分の接続点は1回だけ出力する。
+        self.assertEqual(
+            sample_polyline(
+                [(0, 0), (3, 0), (3, 3)],
+                1,
+            ),
+            [
+                (0, 0),
+                (1, 0),
+                (2, 0),
+                (3, 0),
+                (3, 1),
+                (3, 2),
+                (3, 3),
+            ],
+        )
+
+    def test_total_point_limit(self):
+        # 折れ線全体の点数が上限を超える場合は拒否する。
+        with self.assertRaises(ValueError):
+            sample_polyline(
+                [(0, 0), (3, 0), (3, 3)],
+                1,
+                max_points=6,
+            )
+
 if __name__ == "__main__":
     unittest.main()

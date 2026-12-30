@@ -55,3 +55,41 @@ def sample_line(
     points.append(end)
 
     return points
+
+def sample_polyline(
+    vertices: list[tuple[float, float]],
+    spacing: float,
+    max_points: int = 100_000,
+) -> list[tuple[float, float]]:
+    """Sample a polyline. All lengths are in mm."""
+
+    # 空の頂点リストは図形として扱わない。
+    if not vertices:
+        raise ValueError("At least one vertex is required.")
+
+    # 1頂点の場合も既存関数で入力値を検証する。
+    if len(vertices) == 1:
+        return sample_line(vertices[0], vertices[0], spacing, max_points)
+
+    # 最初の線分を生成する。
+    points = sample_line(
+        vertices[0], vertices[1], spacing, max_points
+    )
+
+    # 2本目以降の線分を順番に追加する。
+    for i in range(1, len(vertices) - 1):
+        # 接続点は既に存在するため、追加可能な点数を計算する。
+        remaining = max_points - len(points)
+
+        # 接続点1個分を含めた上限を次の線分に設定する。
+        segment = sample_line(
+            vertices[i],
+            vertices[i + 1],
+            spacing,
+            max_points=remaining + 1,
+        )
+
+        # 接続点の重複を避けて追加する。
+        points.extend(segment[1:])
+
+    return points
